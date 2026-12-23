@@ -33,8 +33,8 @@ You cannot see the canvas: open the PNGs from `npm run capture` and look at them
   to a player, or leaves it out with `null`; an entry can be written before its pull request merges. The commits from
   before there were pull requests are named there by their short hash. No hash is ever shown. Vercel clones only the last
   commits, so the build fetches the rest, which works because this repository is public. A build with no git has no log.
-- Before you open one, run `npm run verify`. Say in it what changed, how you checked it and what you could not check
-  (nobody can hear the audio, feel a real mouse or judge the frame rate from here).
+- Run `npm run verify` before every push. Say in the pull request what changed, how you checked it and what you could
+  not check (nobody can hear the audio, feel a real mouse or judge the frame rate from here).
 - Open it as a draft. A fresh reviewer (an agent that did not write it) reads the diff, and its findings are settled,
   before it merges. Leave merging to Eddie unless he says otherwise.
 - Record in the repository what a future session needs: a decision or a trap goes in `NOTES.md` ("Decisions",
@@ -53,7 +53,7 @@ You cannot see the canvas: open the PNGs from `npm run capture` and look at them
 
 ## Conventions no tool checks
 
-There is no linter and no formatter configuration, so do not run `npx oxfmt`: its defaults rewrite the whole tree.
+There is no linter and no formatter configuration, so do not run `npx oxfmt`: its defaults rewrite most of the tree.
 
 - 4 spaces, no semicolons, single quotes, trailing commas, lines of at most 120 columns, American spelling.
 - Relative imports end in `.ts`. Named exports only. Tests sit beside the code as `*.test.ts`.

@@ -18,6 +18,8 @@ import { gzipSync } from 'node:zlib'
 
 import * as esbuild from 'esbuild'
 
+import { readChanges } from './changelog.ts'
+
 type Options = {
     dev: boolean
     serve: boolean
@@ -69,6 +71,8 @@ function esbuildOptions(o: Options): esbuild.BuildOptions {
         sourcemap: o.dev ? 'inline' : false,
         // The page declares UTF-8, so non-ASCII text ships as itself and not as longer \u escapes.
         charset: 'utf8',
+        // What changed for a player, for the shift log in the menu.
+        define: { __SHIFT_LOG__: JSON.stringify(readChanges(ROOT)) },
         // Nothing is written by esbuild: the outputs are inlined below. outdir only names them (main.js, main.css).
         write: false,
         outdir: path.dirname(o.out),

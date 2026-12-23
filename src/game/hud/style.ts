@@ -147,6 +147,16 @@ const CSS = `
 .fw-build { position: absolute; right: 2.4em; bottom: 1.8em; font-size: 0.72em; letter-spacing: 0.26em;
     color: var(--dim); text-shadow: none; }
 
+.fw-log-open { all: unset; display: flex; align-items: center; justify-content: flex-end; gap: 0.7em; margin-top: 0.5em;
+    min-height: 3.2em; cursor: pointer; pointer-events: auto; font: inherit; font-size: 1.4em; letter-spacing: 0.2em;
+    color: var(--bone); text-shadow: var(--outline); }
+.fw-log-open svg { width: 1.25em; height: 1.5em; filter: drop-shadow(0 0 2px var(--ink)); }
+.fw-log-open span { border-bottom: 1px solid transparent; }
+.fw-log-open:hover span, .fw-log-open:focus-visible span, .fw-log-open[aria-expanded='true'] span {
+    border-bottom-color: var(--accent); }
+.fw-log-dot { width: 0.5em; height: 0.5em; background: var(--accent); }
+.fw-log-dot[hidden] { display: block; visibility: hidden; }
+
 .fw-panel { position: relative; z-index: 1; pointer-events: auto; box-sizing: border-box; flex: 0 0 36em;
     max-width: calc(100% - 26em); max-height: calc(100% - 5em);
     overflow: auto; padding: 1.5em 2em 1.7em; background: rgb(16 19 26 / 94%); border-left: 2px solid var(--accent);
@@ -176,6 +186,28 @@ const CSS = `
     border-bottom: 2px solid transparent; }
 .fw-seg:hover, .fw-seg:focus-visible { color: var(--bone); border-bottom-color: rgb(242 235 221 / 40%); }
 .fw-seg[aria-pressed='true'] { color: var(--bone); border-bottom-color: var(--accent); }
+/* The shift log's panel is a clipboard: the clip across the top, and the page's lines under each entry. */
+.fw-log { display: flex; flex-direction: column; flex-basis: 30em; padding-top: 2.6em; }
+.fw-log::before { content: ''; position: absolute; left: 50%; top: 0; width: 8em; height: 0.9em; margin-left: -4em;
+    box-sizing: border-box; border: 2px solid var(--bone); border-top: 0; }
+.fw-log-list { overflow: auto; min-height: 4em; scrollbar-width: thin; scrollbar-color: var(--dim) transparent; }
+.fw-log-list:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.fw-log ul { list-style: none; margin: 0; padding: 0; }
+.fw-log li { padding: 0.65em 0; line-height: 1.4; letter-spacing: 0.04em; text-transform: none; font-size: 1.1em;
+    border-bottom: 1px solid rgb(242 235 221 / 22%); }
+.fw-log li b { color: var(--accent); letter-spacing: 0.12em; text-transform: uppercase; }
+/* In a small window the menu's column reaches the corner: the way in is the clipboard alone, beside the stamp. */
+@media (max-width: 840px), (max-height: 520px) {
+    .fw-build { display: flex; align-items: center; gap: 1em; bottom: 0.6em; }
+    .fw-log-open { margin: 0; }
+    .fw-log-open span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* And in a short one the stamp would sit on the legend. */
+@media (max-height: 520px) { .fw-build { color: transparent; } }
+/* A narrow window has no room beside the column: the clipboard covers it. */
+@media (max-width: 700px) {
+    .fw-log { position: absolute; inset: 1em; max-width: none; max-height: none; background: var(--ink); }
+}
 .fw-panel-foot { display: flex; justify-content: space-between; margin-top: 1.5em; }
 .fw-link { all: unset; cursor: pointer; font: inherit; font-size: 0.86em; letter-spacing: 0.2em; color: var(--dim);
     border-bottom: 1px solid transparent; }

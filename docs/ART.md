@@ -327,7 +327,8 @@ during play.
 - Health bottom left and ammo bottom right as a number over a thin line. Weapon accents color the ammo line. Grapple
   readiness is a small magenta ring beside the crosshair; the wall-run timer is a verdigris line that drains.
 - Damage direction is a vermilion arc at 30 percent of screen height. Time-trial splits are bone, gold when ahead.
-- Menus may use one filled `#10131A` panel at 80 percent with the same type.
+- Menus may use one filled `#10131A` panel at 80 percent with the same type. The shift log is that panel as a clipboard:
+  a clip in bone lines at its top and a rule under each entry. Its way in hangs under the build stamp, bottom right.
 
 ## Frame budget
 

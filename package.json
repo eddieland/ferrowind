@@ -6,7 +6,7 @@
   "description": "FERROWIND: a single-player movement FPS prototype with a headless deterministic simulation and bots.",
   "type": "module",
   "scripts": {
-    "test": "node --test --test-reporter=dot \"src/**/*.test.ts\"",
+    "test": "node --test --test-reporter=dot \"{src,tools}/**/*.test.ts\"",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build": "node tools/build.ts",
     "dev": "node tools/build.ts --serve",

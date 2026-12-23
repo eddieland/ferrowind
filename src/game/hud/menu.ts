@@ -437,6 +437,7 @@ export function createMenus(game: Game, root: HTMLElement): Menus {
         button.setAttribute('aria-expanded', 'true')
         openPanel = panel
         openButton = button
+        if (panel === log?.panel) log.list.focus()
     }
 
     /** The stops an arrow key walks: every control in view, with a choice row counted once (its pressed button). */
@@ -488,6 +489,8 @@ export function createMenus(game: Game, root: HTMLElement): Menus {
                 break
             case 'ArrowDown':
             case 'ArrowUp':
+                // The shift log's page scrolls under them.
+                if (target !== null && target === log?.list) break
                 // On a slider the browser would change the value: here these two only ever move between rows.
                 e.preventDefault()
                 step(inMenu ? target : null, e.code === 'ArrowDown' ? 1 : -1)
@@ -503,7 +506,7 @@ export function createMenus(game: Game, root: HTMLElement): Menus {
                         to.click()
                     }
                     e.preventDefault()
-                } else if (nav.contains(target) && dir > 0 && openPanel !== null) {
+                } else if ((nav.contains(target) || target === openButton) && dir > 0 && openPanel !== null) {
                     const list = stops(openPanel)
                     if (list.length > 0) list[0].focus()
                     e.preventDefault()

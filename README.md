@@ -130,7 +130,7 @@ it.
 
 | Command             | What it does                                                                                  |
 | ------------------- | --------------------------------------------------------------------------------------------- |
-| `npm test`          | Headless simulation tests (`src/**/*.test.ts`, node:test)                                     |
+| `npm test`          | Headless simulation tests (`src/` and `tools/`, node:test)                                    |
 | `npm run typecheck` | `tsc --noEmit`                                                                                |
 | `npm run check`     | Type check, then tests                                                                        |
 | `npm run build`     | Writes the single file `dist/ferrowind.html`; `-- --dev` keeps it readable, with a source map |
@@ -152,7 +152,7 @@ it.
 src/sim/     the simulation: headless, deterministic, no three, no DOM (collide, player, weapons, enemies, world)
 src/bots/    scripted input sequences that drive the simulation for tests, metrics and capture
 src/game/    the browser: main loop, input, settings, render/ (three), audio/ (WebAudio), hud/ (DOM)
-tools/       build.ts, capture.ts and its shots.ts, metrics.ts, latency.ts
+tools/       build.ts, changelog.ts (the shift log, with changelog.json: see AGENTS.md), capture.ts and its shots.ts, metrics.ts, latency.ts
 docs/        the documents below
 dist/        the build output (ignored by git)
 ```

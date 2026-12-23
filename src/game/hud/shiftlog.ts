@@ -14,6 +14,8 @@ export type Change = {
 export type ShiftLog = {
     button: HTMLButtonElement
     panel: HTMLElement
+    /** The page in the panel that scrolls: takes the focus as it opens. */
+    list: HTMLElement
     /** Fill the panel, and take the dot off: call as it opens. */
     open(): void
 }
@@ -99,5 +101,5 @@ export function createShiftLog(): ShiftLog | null {
         dot.hidden = true
     }
 
-    return { button, panel, open }
+    return { button, panel, list, open }
 }

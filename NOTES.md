@@ -108,8 +108,8 @@ docs/        research/, FEEL.md (tuning tables), later ART.md, LEVEL.md, BOT_API
 - TypeScript that Node 26 runs directly (types are stripped): no enums, no namespaces, no parameter properties. Relative
   imports end in `.ts`. Type-only imports use `import type`. Named exports only.
 - Tests sit beside the code as `*.test.ts` and run with `npm test` (node:test). `npm run typecheck` is `tsc`.
-- Format: 4 spaces, no semicolons, single quotes, trailing commas, lines at most 120 columns, American spelling. Run
-  `npx oxfmt` to format.
+- Format: 4 spaces, no semicolons, single quotes, trailing commas, lines at most 120 columns, American spelling. No
+  formatter is set up: do not run `npx oxfmt`, whose defaults rewrite the whole tree.
 - The simulation ticks at 120 Hz (`DT`). Rendering is unlocked; positions interpolate between `prevPos` and `pos`; view
   angles come straight from input every rendered frame.
 - Conventions: meters, seconds, radians, Y up. Yaw 0 looks down -Z, positive yaw turns left, positive pitch looks up.

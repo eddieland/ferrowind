@@ -183,12 +183,11 @@
 
 - [read] Titanfall 2 pilot settings:
   <https://raw.githubusercontent.com/Syampuuh/Titanfall2/master/scripts/players/mp/pilot_base.set>, pilot_mp.set,
-  pilot_solo.set, pilot_coliseum_male.set (local copies in /tmp/claude-0/s/341428480023/scratchpad/tf2/)
+  pilot_solo.set, pilot_coliseum_male.set
 - [read] Titanfall 2 grapple ability:
   <https://raw.githubusercontent.com/Syampuuh/Titanfall2/master/scripts/weapons/mp_ability_grapple.txt>
 - [read] Apex Legends convar dump with defaults and help strings (wallrun_*, slide_*, grapple_*, automantle_*, jump_*):
-  <https://raw.githubusercontent.com/240hz/ApexConfigs/master/cvar.txt> (local copy
-  /tmp/claude-0/s/341428480023/scratchpad/tf2/cvar_master.txt)
+  <https://raw.githubusercontent.com/240hz/ApexConfigs/master/cvar.txt>
 - [read] Quake III Arena movement:
   <https://raw.githubusercontent.com/id-Software/Quake-III-Arena/master/code/game/bg_pmove.c> plus bg_local.h and
   bg_public.h

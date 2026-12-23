@@ -1,9 +1,7 @@
 # FERROWIND
 
 FERROWIND is an original single-player movement FPS prototype: three.js for the picture, a headless deterministic
-simulation at 120 Hz underneath, synthesized sound, and no multiplayer. It lives in `prototypes/fps-feel/` of a borrowed
-repository only to keep the code safe; it is its own package, it changes nothing outside this folder, and its pull
-request is never merged. Current state: **Phase 1 of 4, the grey room**, a 90 x 50 m gym with a lap of movement
+simulation at 120 Hz underneath, synthesized sound, and no multiplayer. Current state: **Phase 1 of 4, the grey room**, a 90 x 50 m gym with a lap of movement
 apparatus (a straight, mantle steps, a slide ramp, a wall-run trench, a surf pair, grapple trusses) and three practice
 targets at 8, 20 and 45 m. Not built yet, and planned in `NOTES.md`: the real level (the Anvil Spire) with its art and
 lighting, enemies, bots and the bot API, the time trial with ghosts, the endless arena, the bot arena and the tournament
@@ -130,8 +128,6 @@ it.
 
 ## Commands
 
-Run these in `prototypes/fps-feel/`.
-
 | Command             | What it does                                                                                  |
 | ------------------- | --------------------------------------------------------------------------------------------- |
 | `npm test`          | Headless simulation tests (`src/**/*.test.ts`, node:test)                                     |
@@ -147,8 +143,7 @@ Run these in `prototypes/fps-feel/`.
 - Capture flags: `--list`, `--only NAME`, `--seq NAME` (a frame every 6 ticks; `--every`, `--from`, `--to`),
   `--size WxH`, `--seed N`, `--no-build`. It fails on a console error, a blank canvas or a replay that diverges.
 - Metrics flags: `--strict` (exit 1 when a check is outside its band), `--json`, `--seed N`.
-- Capture and latency import Playwright, which this package does not install: they use the repository root's copy, so
-  run `npm install` at the root first.
+- Capture and latency drive Chromium: run `npx playwright install chromium` once.
 - URL parameters for tools: `?auto=1` (skip the menu, no pointer lock needed), `?seed=N`, `?quiet=1` (no audio).
 
 ## Layout

@@ -6,11 +6,9 @@ current: when you finish a piece, update "Status" and add a line to "Decisions" 
 ## The job
 
 A brand new single-player movement FPS in three.js that feels astonishing in the hands and looks it too. It is its own
-project: it only borrows this repository to keep the code safe. Everything lives in `prototypes/fps-feel/`. Nothing
-outside that folder is ever changed. One long-lived branch (`claude/happy-euler-yh1c2z`), one draft pull request titled
-`PROTOTYPE, DO NOT MERGE`, never merged.
+project. It began as a prototype on a branch of `eddieland/cutaway` and moved here on Dec 23.
 
-What the owner (Eddie) asked for, in his order of weight:
+What the owner asked for, in his order of weight:
 
 - Feel: slide, wall-run, mantle, grapple, air control, momentum that rewards skill. Three or four weapons that each feel
   great and change how you move. Hit feedback, recoil, sound and screen language like a love letter to arena and
@@ -55,7 +53,6 @@ and numbers.
   dense sequences around an event (`--seq <shot> --around <suffix>`), which later rounds need to judge recoil.
 - Phases 2, 3 and 4: not started in code. `docs/ART.md` and `docs/LEVEL.md` are written for Phase 2. There are no
   enemies beyond the practice Target, no bots, no bot API, no time trial, no arena, no tournament runner yet.
-- The build was also put up as a private artifact page on claude.ai (owner only) from `dist/ferrowind.html`.
 - The session stopped at the owner's 06:45 UTC stop time. Ready-to-run prompts for the next sessions are under
   "Follow-ups".
 
@@ -112,7 +109,7 @@ docs/        research/, FEEL.md (tuning tables), later ART.md, LEVEL.md, BOT_API
   imports end in `.ts`. Type-only imports use `import type`. Named exports only.
 - Tests sit beside the code as `*.test.ts` and run with `npm test` (node:test). `npm run typecheck` is `tsc`.
 - Format: 4 spaces, no semicolons, single quotes, trailing commas, lines at most 120 columns, American spelling. Run
-  `npx oxfmt prototypes/fps-feel` from the repository root to format (it touches only our files).
+  `npx oxfmt` to format.
 - The simulation ticks at 120 Hz (`DT`). Rendering is unlocked; positions interpolate between `prevPos` and `pos`; view
   angles come straight from input every rendered frame.
 - Conventions: meters, seconds, radians, Y up. Yaw 0 looks down -Z, positive yaw turns left, positive pitch looks up.
@@ -223,8 +220,7 @@ Test hook, for capture and latency tools:
 - D7. No reloads. Ammo per weapon, refilled by pickups and kills later; Phase 1 has generous ammo.
 - D8. The first commit is the scaffold and contracts (nothing to play yet). From the first playable commit on, every
   commit builds and plays.
-- D10. A nested `.oxlintrc.json` exempts this folder from the root's strict lint (cutaway's gate, not ours). We still
-  keep the root's format, Markdown and editorconfig checks green, and run our own `npm run check` here.
+- D10. No linter is set up yet. The gate is `npm run verify`.
 - D9. Stop time (owner, restated at 04:40 UTC): after 06:45 UTC on Dec 23 start no new work or agents; push, leave the
   pull request in a clear state, morning summary by 07:15 UTC. Later sessions continue from these notes.
 - D11. Art and level briefs disagreed in three places (LEVEL.md section 12); the level wins: the Spire's horn points
@@ -233,11 +229,9 @@ Test hook, for capture and latency tools:
 
 ## Follow-ups
 
-Each prompt below is written for a fresh session on this branch. Start every one with: "Work only in
-`prototypes/fps-feel/` on branch `claude/happy-euler-yh1c2z` (draft pull request 54, never merge). Read `NOTES.md` first
-and keep it current. Finish with all of `npm run verify`, `npm run capture`, `npm run metrics` passing, the root checks
-green (`npx oxfmt --check`, `npx rumdl check .`, `npm run lint:ec` from the repository root), a critic round on fresh
-captures saved under `docs/critics/`, and a commit."
+Each prompt below is written for a fresh session. Start every one with: "Read `NOTES.md` first and keep it current.
+Finish with all of `npm run verify`, `npm run capture`, `npm run metrics` passing, a critic round on fresh captures
+saved under `docs/critics/`, and a pull request."
 
 1. **Phase 2, level, art and light.** "Build the Anvil Spire from `docs/LEVEL.md` as `buildLevel()` in
    `src/sim/level.ts` (keep `buildGym()` as a practice room in the menu), with a headless check that every trial route

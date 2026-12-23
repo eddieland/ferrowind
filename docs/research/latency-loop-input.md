@@ -235,7 +235,7 @@
 - [read] id Software, Quake III Arena, code/cgame/cg_view.c and cg_main.c (CG_CalcFov, cg_fov 90, cg_zoomfov 22.5,
   zoomSensitivity = fov_y / 75, pmove_msec 8)
 - [read] id Software, Quake III Arena, code/qcommon/common.c (com_maxfps 85)
-- [read] Installed three.js 0.187.0 in /home/user/cutaway/node_modules/three: src/renderers/WebGLRenderer.js (context
+- [read] Installed three.js 0.187.0 in node_modules/three: src/renderers/WebGLRenderer.js (context
   attributes, compileAsync, initTexture) and src/cameras/PerspectiveCamera.js (fov is vertical)
 - [recalled] Glenn Fiedler, 'Fix Your Timestep!', <https://gafferongames.com/post/fix_your_timestep/> (host blocked
   here; one web search confirmed the accumulator, alpha = accumulator / dt and spiral-of-death framing)

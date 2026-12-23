@@ -1,10 +1,11 @@
 // The last part of a tick: carry a box hull through the level by its velocity, sliding on what it meets.
 //
 // The idea. Everything that holds the hull this tick is a half-space of allowed velocities, "do not go against this
-// normal": the surface underfoot, the direction the tick started in (a slide may not turn back), and each surface
+// normal": the surface underfoot, the direction the tick started in (a slide should not turn back), and each surface
 // met on the way. After a contact we want the allowed velocity nearest to the present one. In three dimensions there
 // are only four places it can be: where it is already, on the boundary plane of one half-space, on the line where
-// two boundaries cross, or at the corner of three, which is rest. `redirect` tries those in that order.
+// two boundaries cross, or at the corner of three, which is rest. `redirect` tries those in that order. It makes one
+// pass and does not search every combination, so with several limits at work it can miss the nearest one.
 //
 // Around it, `slide` spends the tick's time, one sweep per stretch of straight motion, and `moveHull` compares the
 // slide from where the hull stands with the same slide from as high as it could step, and keeps whichever got
@@ -70,7 +71,7 @@ function layOnCrease(vel: Vec3, a: number, b: number): void {
     if (nextPressed(vel, 0, a, b) >= 0) v3set(vel, 0, 0, 0)
 }
 
-/** Moves vel to where the limits allow it. Returns the limit that did it alone, or -1 when none or several acted. */
+/** Moves vel toward what the limits allow. Returns the limit that did it alone, or -1 when none or several acted. */
 function redirect(vel: Vec3): number {
     v3copy(arriving, vel)
     const main = nextPressed(vel, 0, -1, -1)
@@ -78,14 +79,14 @@ function redirect(vel: Vec3): number {
     layOnPlane(vel, limits[main])
     let other = nextPressed(vel, 0, main, -1)
     if (other < 0) return main
-    // One pass: each further limit either leaves the earlier ones satisfied, or forms a crease with the one it breaks,
-    // and a crease settles all the rest. Besides the main limit the first one is looked at again, because it is what
-    // stops an airborne hull from turning back and a grounded one from being pushed into the floor.
+    // One pass over the further limits. After acting on one, only the main limit is checked again: if it broke, the two
+    // form a crease, and that checks all the others. A limit passed earlier is not checked again, so with three
+    // surfaces in one tick the result can press on one of them, or turn back. That is accepted: it is rare, the next
+    // sweep still stops at any surface, and the feel of the game is tuned with it.
     while (other >= 0) {
         layOnPlane(vel, limits[other])
-        const broken = v3dot(vel, limits[main]) < 0 ? main : v3dot(vel, limits[0]) < 0 ? 0 : -1
-        if (broken >= 0) {
-            layOnCrease(vel, broken, other)
+        if (v3dot(vel, limits[main]) < 0) {
+            layOnCrease(vel, main, other)
             break
         }
         other = nextPressed(vel, other + 1, main, -1)

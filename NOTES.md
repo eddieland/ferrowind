@@ -233,9 +233,12 @@ Test hook, for capture and latency tools:
   replaced on Dec 23: one agent wrote a behavior description without code, another wrote the code from that, the types
   and the tests, without seeing the old functions. Keep it that way: take ideas and published numbers from the briefs
   in `docs/research/`, never code, names or structure from engine source, and do not paste engine source here. The old
-  versions are still in the git history before that pull request: do not copy from them. The descriptions, and the
-  comparison of old against new, are in the pull request. The new code gives the same results down to rounding, except
-  that ties between surfaces touched at once can fall the other way and a tiny rebound in a corner is now a stop.
+  versions are still in the git history before pull request 4: do not copy from them. The descriptions are in pull
+  request 4. Old and new give the same results down to rounding, with one kind of exception: when several surfaces are
+  met in one tick, the old code could already jump between two answers on the last bits of its input, and the new code
+  can take the other one. Recorded inputs in cluttered geometry may therefore end elsewhere than before.
+- D13. In `redirect` (`sim/hullmove.ts`) only the first limit acted on is checked again. Checking the direction of
+  travel again too looks like an improvement, but it changes airborne slides into angled corners by several m/s.
 
 ## Follow-ups
 

@@ -11,6 +11,7 @@
 
 import type { Game, Settings } from '../api.ts'
 import { SETTINGS_DEFAULTS, SETTINGS_RANGES, cmPer360 } from '../settings.ts'
+import { createShiftLog } from './shiftlog.ts'
 import { el } from './style.ts'
 
 export type Menus = {
@@ -390,7 +391,21 @@ export function createMenus(game: Game, root: HTMLElement): Menus {
     controlsPanel.appendChild(controlsFoot)
     wrap.appendChild(controlsPanel)
 
-    wrap.appendChild(el('div', 'fw-build', 'Prototype build'))
+    // ---- the build's stamp, and the shift log under it --------------------------------------------------------------
+
+    const build = el('div', 'fw-build', 'Prototype build')
+    const log = createShiftLog()
+    if (log !== null) {
+        log.button.setAttribute('aria-expanded', 'false')
+        log.button.addEventListener('click', () => toggle(log.panel, log.button))
+        const logFoot = el('div', 'fw-panel-foot')
+        logFoot.appendChild(el('span', '', ''))
+        logFoot.appendChild(linkButton('Close', closePanel))
+        log.panel.appendChild(logFoot)
+        wrap.appendChild(log.panel)
+        build.appendChild(log.button)
+    }
+    wrap.appendChild(build)
     root.appendChild(wrap)
 
     // ---- panels and focus ------------------------------------------------------------------------------------------
@@ -414,6 +429,7 @@ export function createMenus(game: Game, root: HTMLElement): Menus {
         closePanel()
         if (!reopen) return
         if (panel === settingsPanel) syncRows()
+        if (panel === log?.panel) log.open()
         panel.hidden = false
         panel.scrollTop = 0
         // While a panel is open the backdrop takes the mouse, so a click beside the panel closes it and stops there.
@@ -437,6 +453,8 @@ export function createMenus(game: Game, root: HTMLElement): Menus {
             }
             out.push(e)
         }
+        // The shift log hangs in the corner, and is the last choice for the arrow keys too.
+        if (scope === nav && log !== null) out.push(log.button)
         return out
     }
 

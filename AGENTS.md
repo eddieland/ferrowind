@@ -24,10 +24,10 @@ You cannot see the canvas: open the PNGs from `npm run capture` and look at them
 ## How to work
 
 - Work on a branch and open a pull request; never push to `main`. One concern per pull request, kept small.
-- **Title a pull request in words a player can read.** Pull requests are squash-merged, so the title becomes the commit
-  on `main`, and it goes into the shift log on the title and pause screens as it is, without its number or a `feat:` or
-  `fix:` in front. Start one a player never sees with `chore:`, `ci:`, `docs:`, `test:`, `refactor:` or `build:`, which
-  leaves it out.
+- **Title a pull request in words a player can read.** Pull requests are squash-merged, and the title (or a single
+  commit's subject) becomes the commit on `main`: give both the same words. It goes into the shift log on the title and
+  pause screens as it is, without its number or a `feat:` or `fix:` in front. Start one a player never sees with
+  `chore:`, `ci:`, `docs:`, `test:`, `refactor:` or `build:`, which leaves it out.
 - **The shift log** (`src/game/hud/shiftlog.ts`) is written into the page by the build (`tools/changelog.ts`), from git:
   merged pull requests only. `tools/changelog.json` says it better, by pull request number, where a title does not speak
   to a player, or leaves it out with `null`; an entry can be written before its pull request merges. The commits from

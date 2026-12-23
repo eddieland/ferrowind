@@ -18,10 +18,10 @@ import { rngInt, rngMake, rngNext, rngRange, v3, v3addScaled, v3copy, v3dot, v3s
 import type { Brush } from './types.ts'
 import { HULL_HEIGHT, HULL_RADIUS } from './types.ts'
 
-// The distance a trace stops short of a surface (CLIP_EPSILON in collide.ts) and the depth a start may sit behind a
-// surface and still count as outside (SOLID_TOLERANCE). Repeated here on purpose: they are part of the behavior.
+// The distance a trace stops short of a surface and the depth a start may sit behind a surface and still count as
+// outside (STOP_MARGIN and OVERLAP_DEPTH in sweep.ts). Repeated here on purpose: they are part of the behavior.
 const EPS = 0.001
-const SOLID_TOLERANCE = EPS / 8
+const OVERLAP_DEPTH = EPS / 8
 
 const HULL_MINS = v3(-HULL_RADIUS, 0, -HULL_RADIUS)
 const HULL_MAXS = v3(HULL_RADIUS, HULL_HEIGHT, HULL_RADIUS)
@@ -136,7 +136,7 @@ function minHullGap(solids: Solid[], pos: Vec3): number {
 function checkFaces(b: Brush, faceCount: number, what: string): Vec3[][] {
     const polys = brushPolygons(b)
     assert.equal(polys.length, faceCount, `${what}: face count`)
-    assert.equal(b.planes.length, faceCount * 4, `${what}: one plane per face, no bevels`)
+    assert.equal(b.planes.length, faceCount * 4, `${what}: one plane per face, no edge planes`)
     for (let f = 0; f < polys.length; f++) {
         const poly = polys[f]
         const nx = b.planes[f * 4]
@@ -234,7 +234,7 @@ test('builders: planes, bounds and face polygons', () => {
     assert.throws(() => prismBrush([0, 0, 1, 0], 0, 1), /three/)
 })
 
-test('bevels live in the collision world only', () => {
+test('edge planes live in the collision world only', () => {
     const brushes = [
         boxBrush(0, 0, 0, 1, 1, 1),
         obbBrush(v3(5, 1, 0), v3(1, 1, 1), Math.PI / 4, 0, 0),
@@ -245,17 +245,17 @@ test('bevels live in the collision world only', () => {
     const col = buildCollision(brushes)
     assert.equal(col.brushCount, 4)
     const faces = (i: number): number => (col.faceEnd[i] - col.planeStart[i]) / 4
-    const bevels = (i: number): number => (col.planeEnd[i] - col.faceEnd[i]) / 4
+    const edgePlanes = (i: number): number => (col.planeEnd[i] - col.faceEnd[i]) / 4
     assert.deepEqual([faces(0), faces(1), faces(2), faces(3)], [6, 6, 6, 5])
-    assert.equal(bevels(0), 0, 'an axial box needs none')
-    assert.equal(bevels(1), 4, 'a yawed box gets the four sideways axial planes')
-    assert.equal(bevels(2), 6 + 18, 'a tumbled box gets six axial planes and one per edge direction, axis and side')
-    assert.equal(bevels(3), 2, 'a wedge gets the plane at its toe and the plane at its crest')
+    assert.equal(edgePlanes(0), 0, 'an axial box needs none')
+    assert.equal(edgePlanes(1), 4, 'a yawed box gets the four sideways axial planes')
+    assert.equal(edgePlanes(2), 6 + 18, 'a tumbled box gets six axial planes and one per edge direction, axis and side')
+    assert.equal(edgePlanes(3), 2, 'a wedge gets the plane at its toe and the plane at its crest')
     brushes.forEach((b, i) => {
         assert.deepEqual(b.planes, before[i], 'the brush itself is untouched')
         assert.equal(brushPolygons(b).length, b.planes.length / 4)
     })
-    // Every bevel touches its brush without cutting it.
+    // Every edge plane touches its brush without cutting it.
     for (let i = 0; i < brushes.length; i++) {
         const polys = brushPolygons(brushes[i])
         for (let p = col.faceEnd[i]; p < col.planeEnd[i]; p += 4) {
@@ -265,7 +265,7 @@ test('bevels live in the collision world only', () => {
                     reach = Math.max(reach, col.planes[p] * v.x + col.planes[p + 1] * v.y + col.planes[p + 2] * v.z)
                 }
             }
-            near(reach, col.planes[p + 3], 1e-7, `brush ${i} bevel supports the brush`)
+            near(reach, col.planes[p + 3], 1e-7, `brush ${i} edge plane supports the brush`)
         }
     }
 })
@@ -361,7 +361,7 @@ test('the box hull against boxes', () => {
     nearVec(tr.endpos, 0, EPS, 0, 1e-12, 'aliased start')
 })
 
-test('rotated boxes: true normals, and bevels so the hull does not snag on corners', () => {
+test('rotated boxes: true normals, and edge planes so the hull does not snag on corners', () => {
     // A square post turned 45 degrees: its corners point down the axes, sqrt(2) out.
     const tip = Math.SQRT2
     const col = buildCollision([obbBrush(v3(0, 2, 0), v3(1, 2, 1), Math.PI / 4, 0, 0)])
@@ -385,12 +385,12 @@ test('rotated boxes: true normals, and bevels so the hull does not snag on corne
     nearVec(tr.normal, -s, 0, s, 1e-12, 'grazing normal')
     near(tr.endpos.x, -HULL_RADIUS - 0.01 - EPS / s, 1e-9, 'grazing contact point')
 
-    // Dead on the corner the hull's flat side meets the edge: the contact normal is the bevel, straight back.
+    // Dead on the corner the hull's flat side meets the edge: the contact normal is the edge plane, straight back.
     // Pushing only the slanted faces out by the hull would stop it 0.4 m early, against a corner that is not there.
     traceBox(col, tr, v3(-5, 0, 0), v3(5, 0, 0), HULL_MINS, HULL_MAXS)
     assert.deepEqual(tr.normal, v3(-1, 0, 0))
     near(tr.endpos.x, -tip - HULL_RADIUS - EPS, 1e-9, 'flat side against the corner edge')
-    // A ray never sees a bevel.
+    // A ray never sees an edge plane.
     traceRay(col, tr, v3(-5, 1, 0.001), v3(5, 1, 0.001))
     nearVec(tr.normal, -s, 0, s, 1e-12, 'ray normal at the corner')
 
@@ -426,7 +426,7 @@ test('wedges and prisms', () => {
     near(tr.endpos.x, 1 - HULL_RADIUS - (EPS * len) / 1, 1e-9, 'contact where the slope reaches foot height')
 
     // Walking at the toe from the low side with the feet below it: the hull's flat front meets the toe's edge.
-    // Without the bevel there, the pushed-out slope would stop the hull 1.8 m short, against nothing.
+    // Without the edge plane there, the pushed-out slope would stop the hull 1.8 m short, against nothing.
     traceBox(ramp, tr, v3(-3, 0.1, 1), v3(3, 0.1, 1), HULL_MINS, HULL_MAXS)
     assert.deepEqual(tr.normal, v3(-1, 0, 0))
     near(tr.endpos.x, -HULL_RADIUS - EPS, 1e-9, 'flat front against the toe')
@@ -515,7 +515,7 @@ test('a start flush against a surface is not a solid start', () => {
     const nx = Math.cos(wallYaw)
     const nz = -Math.sin(wallYaw)
     const reach = (Math.abs(nx) + Math.abs(nz)) * HULL_RADIUS
-    for (const depth of [0, 1e-9, 1e-6, SOLID_TOLERANCE * 0.9]) {
+    for (const depth of [0, 1e-9, 1e-6, OVERLAP_DEPTH * 0.9]) {
         const off = 0.5 + reach - depth
         const flush = v3(-8 + nx * off, 0, nz * off)
         const along = v3(flush.x - nz * 2, 0, flush.z + nx * 2)
@@ -590,11 +590,11 @@ const slideTrace = makeTrace()
 const slideEnd = v3()
 const slideVel = v3()
 
-/** The core of a Quake slide move: go, and on a hit drop the velocity into the surface and spend the time left. */
+/** A minimal slide: go, and on a hit drop the velocity into the surface and spend the time left. */
 function slideMove(col: CollisionWorld, pos: Vec3, wish: Vec3, dt: number): void {
     v3copy(slideVel, wish)
     let timeLeft = dt
-    for (let bump = 0; bump < 4 && timeLeft > 0; bump++) {
+    for (let leg = 0; leg < 4 && timeLeft > 0; leg++) {
         v3addScaled(slideEnd, pos, slideVel, timeLeft)
         traceBox(col, slideTrace, pos, slideEnd, HULL_MINS, HULL_MAXS)
         assert.equal(slideTrace.startSolid, false, 'a slide never starts inside a brush')
@@ -696,7 +696,7 @@ test('walking a slope built from several brushes does not snag on the seams', ()
     const pos = v3(-19, EPS, 0.1)
     for (let tick = 0; tick < 480; tick++) slideMove(tiled, pos, v3(9, -4, 0.7), 1 / 120)
     near(pos.x, -19 + 4 * 9, 1e-6, 'crossed eighteen seams without losing a millimeter')
-    // The slide's overclip lifts the hull a few hundredths of a millimeter each tick and gravity puts it back.
+    // The push off the surface lifts the hull a few hundredths of a millimeter each tick and gravity puts it back.
     near(pos.y, EPS, 5e-5, 'and stayed on the floor')
 })
 
@@ -858,7 +858,7 @@ test('10,000 rays through a brush soup agree with a plane-by-plane reference', (
             ambiguous = false
             for (const s of solids) {
                 const depth = planeGap(s, start)
-                if (depth > -2 * SOLID_TOLERANCE && depth < 2 * EPS) ambiguous = true
+                if (depth > -2 * OVERLAP_DEPTH && depth < 2 * EPS) ambiguous = true
             }
         } while (ambiguous)
         const length = rngRange(rng, 0.5, 30)

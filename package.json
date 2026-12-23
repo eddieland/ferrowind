@@ -2,6 +2,7 @@
   "name": "ferrowind",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "FERROWIND: a single-player movement FPS prototype with a headless deterministic simulation and bots.",
   "type": "module",
   "scripts": {

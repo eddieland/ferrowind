@@ -173,3 +173,7 @@ dist/        the build output (ignored by git)
 - The gamepad path has not been held: deadzone, curve, turn speed and trigger thresholds are starting values.
 - Captures and the latency tool run on software GL. They prove what is drawn and in which frame, never how fast.
 - Phase 1 only: one grey room, practice targets that do not fight back, generous ammo and no pickups.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

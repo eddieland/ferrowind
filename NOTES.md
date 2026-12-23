@@ -129,6 +129,8 @@ Simulation modules and their exported functions:
 | File               | Exports                                                                                        |
 | ------------------ | ---------------------------------------------------------------------------------------------- |
 | `sim/collide.ts`   | `buildCollision`, `makeTrace`, `traceBox`, `traceRay`, brush builders, `brushPolygons`         |
+| `sim/sweep.ts`     | the traces and the edge planes; import the traces from `collide.ts`                            |
+| `sim/hullmove.ts`  | `moveHull`: the last step of `stepActorMove`, sliding along surfaces and stepping up           |
 | `sim/tuning.ts`    | `MOVE` (movement constants), owned by player.ts's author                                       |
 | `sim/player.ts`    | `createActor`, `spawnActor`, `stepActorMove`, `eyePos`, `applyKnockback`                       |
 | `sim/weapons.ts`   | `WEAPONS`, `stepActorWeapons`, `stepProjectiles`, `damageEnemy`, `damageActor`, `radiusDamage` |
@@ -211,8 +213,8 @@ Test hook, for capture and latency tools:
 - D2. `WebGLRenderer` and GLSL, not `WebGPURenderer` and TSL: one self-contained file has to open anywhere, and the
   capture runs on software GL.
 - D3. Simulation at 120 Hz with interpolation; view angles applied at render rate for the lowest input latency.
-- D4. Collision is Quake-style: a box hull swept through convex brushes, with slide moves and step-up. It gives ramps,
-  angled walls and surf for free and is the proven base for this kind of movement.
+- D4. Collision is a box hull swept through convex brushes, with slide moves and step-up, as arena shooters do it. It
+  gives ramps, angled walls and surf for free and is the proven base for this kind of movement.
 - D5. Several input-driven actors live in one world from the start (the player, bots, ghosts), so bot matches need no
   rewrite. No netcode.
 - D6. Recoil is cosmetic (camera and viewmodel kick that recovers): aim is never moved by the simulation. Spread (bloom)
@@ -226,6 +228,14 @@ Test hook, for capture and latency tools:
 - D11. Art and level briefs disagreed in three places (LEVEL.md section 12); the level wins: the Spire's horn points
   toward -X, the sun sits about 20 degrees west of north so the mast's shadow crosses the arena, and the upper cloud
   shell rises to y -40 so the kill plane at y -30 is inside the cloud.
+- D12. The repository is MIT, so no code here may follow engine source. The box sweep and its edge planes
+  (`sim/sweep.ts`) and the hull's move and step-up (`sim/hullmove.ts`) used to follow GPL Quake III functions. They were
+  replaced on Dec 23: one agent wrote a behavior description without code, another wrote the code from that, the types
+  and the tests, without seeing the old functions. Keep it that way: take ideas and published numbers from the briefs
+  in `docs/research/`, never code, names or structure from engine source, and do not paste engine source here. The old
+  versions are still in the git history before that pull request: do not copy from them. The descriptions, and the
+  comparison of old against new, are in the pull request. The new code gives the same results down to rounding, except
+  that ties between surfaces touched at once can fall the other way and a tiny rebound in a corner is now a stop.
 
 ## Follow-ups
 

@@ -117,7 +117,7 @@ const CSS = `
 .fw-kicker { font-size: 0.86em; letter-spacing: 0.42em; color: var(--accent); margin-bottom: 1.1em; }
 .fw-kicker::before { content: ''; display: inline-block; width: 3.2em; height: 2px; margin-right: 1.1em;
     vertical-align: middle; background: var(--accent); }
-.fw-title { display: flex; align-items: baseline; margin: 0; font-size: 8.6em; font-weight: 700; line-height: 0.86;
+.fw-title { display: flex; align-items: baseline; margin: 0; font-size: min(8.6em, 20vw); font-weight: 700; line-height: 0.86;
     letter-spacing: 0.01em; white-space: nowrap; text-shadow: none; }
 .fw-title b { font-weight: 700; }
 .fw-title i { position: relative; display: inline-block; margin-left: 0.05em; font-style: normal; color: transparent;
@@ -194,6 +194,10 @@ const CSS = `
 @keyframes fw-gust { 0%, 100% { transform: scaleX(0.72); opacity: 0.75; } 50% { transform: scaleX(1); opacity: 1; } }
 @keyframes fw-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 @keyframes fw-dry { 0% { color: var(--hurt); } 100% { color: var(--dim); } }
+.fw-touch-note { display: none; max-width: 24em; margin: 1.6em 0 0; padding: 0.7em 0.9em; border-left: 3px solid currentColor;
+  background: rgb(7 9 12 / 72%); color: var(--bone); line-height: 1.45; }
+@media (hover: none) and (pointer: coarse) { .fw-touch-note { display: block; } }
+
 @media (prefers-reduced-motion: reduce) {
     .fw-title i::after, .fw-foot b { animation: none; }
 }

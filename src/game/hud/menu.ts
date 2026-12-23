@@ -42,6 +42,10 @@ export function createMenus(game: Game, root: HTMLElement): Menus {
     titleBlock.appendChild(title)
     titleBlock.appendChild(el('p', 'fw-tagline', 'Momentum is ammunition'))
 
+    // Shown on touch screens only (style.ts): there are no touch controls.
+    const touchNote = 'Ferrowind needs a computer with a keyboard and mouse, or a gamepad. It has no touch controls.'
+    titleBlock.appendChild(el('p', 'fw-touch-note', touchNote))
+
     const pauseBlock = el('div', '')
     pauseBlock.appendChild(el('div', 'fw-kicker', 'Ferrowind'))
     pauseBlock.appendChild(el('h1', 'fw-paused', 'Paused'))

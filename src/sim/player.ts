@@ -1,4 +1,4 @@
-// The movement of an Actor: one tick of docs/FEEL.md section 2, on top of the box sweeps in collide.ts.
+// The movement of an Actor: one tick of docs/FEEL.md section 2, on top of the box sweeps in sweep.ts.
 //
 // The order inside a tick is the order of the specification, and it matters: timers and button edges, the grapple
 // (fire, flight, attach, release), a mantle in progress, the ground probe and landing, a mantle or a wall-run
@@ -11,6 +11,7 @@
 
 import type { CollisionWorld } from './collide.ts'
 import { makeTrace, traceBox, traceRay } from './collide.ts'
+import { moveHull } from './hullmove.ts'
 import type { Vec3 } from './math.ts'
 import { approach, saturate, v3, v3clone, v3copy, v3set, viewDir } from './math.ts'
 import { MOVE } from './tuning.ts'
@@ -43,24 +44,11 @@ const SLIM_MINS = v3(-HULL_RADIUS + SLIM_M, 0, -HULL_RADIUS + SLIM_M)
 const SLIM_MAXS = v3(HULL_RADIUS - SLIM_M, HULL_HEIGHT_LOW, HULL_RADIUS - SLIM_M)
 
 const PITCH_LIMIT = (89 * Math.PI) / 180
-/** Quake's OVERCLIP: a clipped velocity leans a hair off the plane, so rounding never points it back in. */
-const OVERCLIP = 1.001
-/** Velocity leaving a plane at least this fast does not interact with it (Quake's 0.1 units a second). */
-const CLIP_SLACK_MPS = 0.0025
-const MAX_CLIP_PLANES = 5
-const MAX_BUMPS = 4
-/** Hitting the same plane twice in one move is rounding: push off it by this much and go on. */
-const NUDGE_MPS = 0.03
 
 const tr = makeTrace()
 const p0 = v3()
 const p1 = v3()
-const savePos = v3()
-const saveVel = v3()
-const startPos = v3()
-const startVel = v3()
 const sweepNormal = v3()
-const clipPlanes = new Float64Array(MAX_CLIP_PLANES * 3)
 
 // Scratch for the current tick: the wish direction (unit, horizontal) and how hard the stick is pushed, and
 // whether the ground probe landed this tick.
@@ -363,7 +351,7 @@ export function stepActorMove(w: World, a: Actor, cmd: InputCmd): void {
     }
 
     a.fallSpeed = a.onGround || vel.y > 0 ? 0 : -vel.y
-    stepSlideMove(col, a)
+    moveHull(col, a)
 
     vel.y -= halfGravity
     if (a.wallRunning) {
@@ -765,7 +753,7 @@ function wallPlaneDist(n: Vec3, at: Vec3): number {
 /**
  * A ray from the chest straight at the wall, into `tr`. Two jobs: the wall has to be there at chest height (the side
  * of a crate at your ankles is not a wall), and a ray reports the face it hits, where a box sweep near the corner of
- * an angled brush can report a bevel that is no surface at all. (hx, hz) is the unit horizontal normal.
+ * an angled brush can report an edge plane that is no surface at all. (hx, hz) is the unit horizontal normal.
  */
 function chestRay(col: CollisionWorld, a: Actor, hx: number, hz: number, reachM: number): boolean {
     const reach = HULL_RADIUS * (Math.abs(hx) + Math.abs(hz)) + reachM + 0.25
@@ -1428,201 +1416,4 @@ function releaseGrapple(w: World, a: Actor, hop: boolean): void {
         a.grappleCooldown = MOVE.grappleMissCooldownTicks
     }
     w.events.push({ type: 'grappleRelease', actor: a.id, attached })
-}
-
-// ---- the move ------------------------------------------------------------------------------------------------------
-
-/**
- * Quake's slide move: sweep the hull along the velocity, and on a hit clip the velocity to the plane and spend
- * the rest of the tick sliding along it. Two planes make a crease to slide along; three stop the move. Returns
- * true when anything was hit.
- */
-function slideMove(col: CollisionWorld, a: Actor, hull: Vec3): boolean {
-    const pos = a.pos
-    const vel = a.vel
-    const planes = clipPlanes
-    const grounded = a.onGround
-    let count = 0
-    if (grounded) {
-        planes[0] = a.groundNormal.x
-        planes[1] = a.groundNormal.y
-        planes[2] = a.groundNormal.z
-        count = 1
-    }
-    const speed = Math.sqrt(vel.x * vel.x + vel.y * vel.y + vel.z * vel.z)
-    if (speed < 1e-9) return false
-    // The direction of travel is a plane too: nothing below may turn the move back on itself.
-    planes[count * 3] = vel.x / speed
-    planes[count * 3 + 1] = vel.y / speed
-    planes[count * 3 + 2] = vel.z / speed
-    count++
-
-    let timeLeft = DT
-    let hit = false
-    for (let bump = 0; bump < MAX_BUMPS; bump++) {
-        v3set(p0, pos.x + vel.x * timeLeft, pos.y + vel.y * timeLeft, pos.z + vel.z * timeLeft)
-        traceBox(col, tr, pos, p0, HULL_MINS, hull)
-        if (tr.allSolid) {
-            // Inside something: do not build up falling speed while the next ticks work their way out.
-            vel.y = 0
-            return true
-        }
-        if (tr.fraction > 0) v3copy(pos, tr.endpos)
-        if (tr.fraction >= 1) break
-        hit = true
-        timeLeft -= timeLeft * tr.fraction
-        if (count >= MAX_CLIP_PLANES) {
-            v3set(vel, 0, 0, 0)
-            return true
-        }
-        const nx = tr.normal.x
-        const ny = tr.normal.y
-        const nz = tr.normal.z
-        let same = false
-        for (let i = 0; i < count; i++) {
-            if (nx * planes[i * 3] + ny * planes[i * 3 + 1] + nz * planes[i * 3 + 2] > 0.99) {
-                vel.x += nx * NUDGE_MPS
-                vel.y += ny * NUDGE_MPS
-                vel.z += nz * NUDGE_MPS
-                same = true
-                break
-            }
-        }
-        if (same) continue
-        planes[count * 3] = nx
-        planes[count * 3 + 1] = ny
-        planes[count * 3 + 2] = nz
-        count++
-
-        const before = Math.sqrt(vel.x * vel.x + vel.y * vel.y + vel.z * vel.z)
-        let single = true
-        for (let i = 0; i < count; i++) {
-            const ix = planes[i * 3]
-            const iy = planes[i * 3 + 1]
-            const iz = planes[i * 3 + 2]
-            const into = vel.x * ix + vel.y * iy + vel.z * iz
-            if (into >= CLIP_SLACK_MPS) continue
-            let back = into < 0 ? into * OVERCLIP : into / OVERCLIP
-            let cx = vel.x - ix * back
-            let cy = vel.y - iy * back
-            let cz = vel.z - iz * back
-            let stuck = false
-            for (let j = 0; j < count && !stuck; j++) {
-                if (j === i) continue
-                const jx = planes[j * 3]
-                const jy = planes[j * 3 + 1]
-                const jz = planes[j * 3 + 2]
-                const intoJ = cx * jx + cy * jy + cz * jz
-                if (intoJ >= CLIP_SLACK_MPS) continue
-                single = false
-                back = intoJ < 0 ? intoJ * OVERCLIP : intoJ / OVERCLIP
-                cx -= jx * back
-                cy -= jy * back
-                cz -= jz * back
-                if (cx * ix + cy * iy + cz * iz >= 0) continue
-                // Clipping to the second plane went back into the first: slide along the crease they make.
-                let dx = iy * jz - iz * jy
-                let dy = iz * jx - ix * jz
-                let dz = ix * jy - iy * jx
-                const dl = Math.sqrt(dx * dx + dy * dy + dz * dz)
-                if (dl < 1e-9) {
-                    stuck = true
-                    break
-                }
-                dx /= dl
-                dy /= dl
-                dz /= dl
-                const d = dx * vel.x + dy * vel.y + dz * vel.z
-                cx = dx * d
-                cy = dy * d
-                cz = dz * d
-                for (let k = 0; k < count; k++) {
-                    if (k === i || k === j) continue
-                    if (cx * planes[k * 3] + cy * planes[k * 3 + 1] + cz * planes[k * 3 + 2] >= CLIP_SLACK_MPS) continue
-                    // A corner of three planes: stop dead.
-                    stuck = true
-                    break
-                }
-            }
-            if (stuck) {
-                v3set(vel, 0, 0, 0)
-                return true
-            }
-            vel.x = cx
-            vel.y = cy
-            vel.z = cz
-            break
-        }
-        // Feet on the ground meeting another walkable plane (the foot of a ramp, the flat at the end of one) is a
-        // change of direction, not an impact: the speed carries over. Landing from the air is not this.
-        if (grounded && single && ny >= MOVE.walkNormalY) {
-            const after = Math.sqrt(vel.x * vel.x + vel.y * vel.y + vel.z * vel.z)
-            if (after > 1e-6) {
-                const k = before / after
-                vel.x *= k
-                vel.y *= k
-                vel.z *= k
-            }
-        }
-    }
-    return hit
-}
-
-/**
- * The slide move, and when it was blocked the same move again from a step higher, pushed back down afterwards:
- * stairs, curbs, and the lip of a ledge caught while falling. The step is kept only when it lands on something
- * walkable and gets further than the plain move did.
- */
-function stepSlideMove(col: CollisionWorld, a: Actor): void {
-    const pos = a.pos
-    const vel = a.vel
-    const hull = hullOf(a)
-    v3copy(startPos, pos)
-    v3copy(startVel, vel)
-    if (!slideMove(col, a, hull)) return
-
-    v3set(p0, startPos.x, startPos.y + MOVE.stepHeightM, startPos.z)
-    traceBox(col, tr, startPos, p0, HULL_MINS, hull)
-    if (tr.allSolid) return
-    const stepUp = tr.endpos.y - startPos.y
-    if (stepUp < 0.01) return
-
-    v3copy(savePos, pos)
-    v3copy(saveVel, vel)
-    v3copy(pos, tr.endpos)
-    v3copy(vel, startVel)
-    slideMove(col, a, hull)
-
-    v3set(p0, pos.x, pos.y - stepUp, pos.z)
-    traceBox(col, tr, pos, p0, HULL_MINS, hull)
-    let keep = !tr.allSolid && !(tr.fraction < 1 && tr.normal.y < MOVE.walkNormalY)
-    if (keep) {
-        const sx = tr.endpos.x - startPos.x
-        const sz = tr.endpos.z - startPos.z
-        const px = savePos.x - startPos.x
-        const pz = savePos.z - startPos.z
-        keep = sx * sx + sz * sz > px * px + pz * pz + 1e-12
-    }
-    if (!keep) {
-        v3copy(pos, savePos)
-        v3copy(vel, saveVel)
-        return
-    }
-    v3copy(pos, tr.endpos)
-    if (tr.fraction < 1) {
-        const n = tr.normal
-        const into = vel.x * n.x + vel.y * n.y + vel.z * n.z
-        if (into < 0) {
-            vel.x -= n.x * into
-            vel.y -= n.y * into
-            vel.z -= n.z * into
-        }
-    }
-    // The feet jumped up a step; the eye must not. Sink it by the rise and let the eye lerp carry it back.
-    const rise = pos.y - startPos.y
-    if (rise > 0.01) {
-        const floor = (a.crouched ? EYE_HEIGHT_LOW : EYE_HEIGHT) - MOVE.eyeMaxLagM
-        const sunk = a.eyeHeight - rise
-        a.eyeHeight = sunk > floor ? sunk : floor < a.eyeHeight ? floor : a.eyeHeight
-    }
 }

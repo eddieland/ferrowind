@@ -1,41 +1,18 @@
-// Quake III style collision: convex brushes stored as plane sets, a box hull swept through them, rays as the
-// zero-size case, and a static bounding volume hierarchy so a trace only looks at the brushes near its path.
+// Collision: the level is a set of convex solids ("brushes"), each stored as the planes that bound it. This file holds
+// the brush builders, the face polygons the renderer draws, and buildCollision, which packs the planes flat and puts a
+// bounding volume hierarchy over them so a trace only looks at the brushes near its path. The traces themselves, and
+// the edge planes that make a swept box exact, are in sweep.ts.
 //
-// The sweep is CM_TraceThroughBrush: every brush plane is pushed out by the hull's extent along its normal, which turns
-// "box against brush" into "segment against a fatter brush". The segment enters through the last plane it crosses
-// inward and leaves through the first it crosses outward; it hits when it enters before it leaves.
-//
-// Three deliberate differences from the original, each for a reason:
-// - A trace stops CLIP_EPSILON short of a surface (Quake's SURFACE_CLIP_EPSILON), and here the brush is fattened by
-//   that margin on the way out as well as on the way in. A trace is then an exact segment test against one convex
-//   set, so no trace that starts outside a brush can end inside one, not even by cutting a corner.
-// - A start exactly flush with a surface (a spawn point at floor height) counts as outside, within SOLID_TOLERANCE.
-// - A move that is parallel to a plane within float noise is not "approaching" it. Without this, walking on a slope
-//   built from several brushes snags on the seams whenever rounding tips the hull one ulp toward the surface.
-// - When several surfaces block a move at once (a hull resting against the margins of two of them), the one
-//   reported is the one the hull is furthest outside of: the face it actually rests on, not whichever plane the
-//   tree offered first, and never a bevel of the next brush along a wall the hull is sliding on.
-//
-// The pushed-out planes alone overestimate the fat brush near edges that are not axis aligned (the classic snag on a
-// rotated corner), so buildCollision adds bevel planes: the six axial planes of the brush bounds, and one plane for
-// each pairing of a brush edge with a box edge that separates them (q3map's AddBrushBevels). With those the fat brush
-// is exactly the Minkowski sum of brush and box. Bevels live only in the CollisionWorld: Brush.planes never holds
-// them, so brushPolygons and the renderer never see them, and rays skip them.
+// Edge planes live only in the CollisionWorld: Brush.planes never holds them, so brushPolygons and the renderer never
+// see them, and rays skip them.
 
 import type { Vec3 } from './math.ts'
 import { v3 } from './math.ts'
-import type { Brush, Trace } from './types.ts'
+import { appendEdgePlanes } from './sweep.ts'
+import type { Brush } from './types.ts'
 
-/** Distance a trace stops short of a surface: Quake's 1/32 unit clip epsilon, rounded up to a millimeter. */
-const CLIP_EPSILON = 0.001
-/** A start this far behind a plane still counts as in front of it, so a flush start is not a solid start. */
-const SOLID_TOLERANCE = CLIP_EPSILON / 8
-/** Closing less than this on a plane over a whole trace is float noise, not an approach. */
-const PARALLEL_TOLERANCE = 1e-10
-/** A start within this of the margin is resting on it: where the last trace stopped, give or take rounding. */
-const RESTING_TOLERANCE = 1e-9
-/** Node boxes grow by the hull plus this: a brush can stop a trace CLIP_EPSILON outside its own bounds. */
-const BOUNDS_PAD = CLIP_EPSILON * 2
+export { makeTrace, traceBox, traceRay } from './sweep.ts'
+
 /** Planes closer than this (normal and distance) are the same plane. */
 const SAME_PLANE = 1e-7
 /** Half size of the quad a face polygon is cut from: larger than any level. */
@@ -44,13 +21,13 @@ const QUAD_HALF_M = 65536
 export type CollisionWorld = {
     /** Number of brushes given to buildCollision. Trace.brush indexes that array. */
     brushCount: number
-    /** nx, ny, nz, d per plane. Each brush owns a run: its face planes first, then its bevel planes. */
+    /** nx, ny, nz, d per plane. Each brush owns a run: its face planes first, then its edge planes. */
     planes: Float64Array
     /** Per brush: offset in `planes` of its first plane. */
     planeStart: Int32Array
     /** Per brush: end of its face planes. Rays stop here. */
     faceEnd: Int32Array
-    /** Per brush: end of its bevel planes. Box hulls test the whole run. */
+    /** Per brush: end of its edge planes. Box hulls test the whole run. */
     planeEnd: Int32Array
     nodeCount: number
     /** minX, minY, minZ, maxX, maxY, maxZ per node. */
@@ -209,7 +186,7 @@ export function wedgeBrush(
 /** Appends the plane with normal (nx, ny, nz) through point (px, py, pz), normalized, unless it is already there. */
 function addPlane(planes: number[], nx: number, ny: number, nz: number, px: number, py: number, pz: number): void {
     // A turn of exactly 90 degrees leaves 6e-17 where a zero belongs. Snapping it keeps the brush axial, which
-    // keeps its faces exact and saves it the bevel planes.
+    // keeps its faces exact and saves it the edge planes.
     if (Math.abs(nx) < 1e-12) nx = 0
     if (Math.abs(ny) < 1e-12) ny = 0
     if (Math.abs(nz) < 1e-12) nz = 0
@@ -386,7 +363,7 @@ function cleanPolygon(poly: Vec3[], nx: number, ny: number, nz: number): Vec3[] 
 // ---- building the collision world ---------------------------------------------------------------------------------
 
 /**
- * Compiles brushes for tracing: planes packed flat with bevels appended, and a bounding volume hierarchy over the
+ * Compiles brushes for tracing: planes packed flat with edge planes appended, and a bounding volume hierarchy over the
  * brush bounds. The brushes are not changed, and a brush that encloses no volume is left out rather than made solid.
  */
 export function buildCollision(brushes: Brush[]): CollisionWorld {
@@ -444,7 +421,7 @@ export function buildCollision(brushes: Brush[]): CollisionWorld {
             const polys = brushPolygons(brushes[i])
             if (polys.length < 4) continue
             polygonBounds(polys, mins, maxs)
-            addBevels(own, polys, mins, maxs)
+            appendEdgePlanes(own, polys, mins, maxs)
         }
 
         for (let p = 0; p < own.length; p++) packed.push(own[p])
@@ -479,66 +456,6 @@ export function buildCollision(brushes: Brush[]): CollisionWorld {
         mins: nodeCount > 0 ? v3(nodeBox[0], nodeBox[1], nodeBox[2]) : v3(),
         maxs: nodeCount > 0 ? v3(nodeBox[3], nodeBox[4], nodeBox[5]) : v3(),
     }
-}
-
-/**
- * Appends the planes that make "every plane pushed out by the hull" equal to the true Minkowski sum of the brush and
- * an axis-aligned box: the box's own six faces carried to the brush bounds, and a plane for each brush edge crossed
- * with each axis, kept when the whole brush lies behind it. All of them touch the brush without cutting it.
- */
-function addBevels(planes: number[], polys: Vec3[][], mins: Vec3, maxs: Vec3): void {
-    const tryAdd = (nx: number, ny: number, nz: number, d: number): void => {
-        if (findPlane(planes, planes.length, nx, ny, nz, d) < 0) planes.push(nx, ny, nz, d)
-    }
-    tryAdd(1, 0, 0, maxs.x)
-    tryAdd(-1, 0, 0, -mins.x)
-    tryAdd(0, 1, 0, maxs.y)
-    tryAdd(0, -1, 0, -mins.y)
-    tryAdd(0, 0, 1, maxs.z)
-    tryAdd(0, 0, -1, -mins.z)
-
-    for (const poly of polys) {
-        for (let i = 0; i < poly.length; i++) {
-            const a = poly[i]
-            const b = poly[(i + 1) % poly.length]
-            let ex = b.x - a.x
-            let ey = b.y - a.y
-            let ez = b.z - a.z
-            const edgeLen = Math.sqrt(ex * ex + ey * ey + ez * ez)
-            if (edgeLen < 1e-6) continue
-            ex /= edgeLen
-            ey /= edgeLen
-            ez /= edgeLen
-            for (let axis = 0; axis < 3; axis++) {
-                // edge x axis
-                let nx = axis === 0 ? 0 : axis === 1 ? -ez : ey
-                let ny = axis === 0 ? ez : axis === 1 ? 0 : -ex
-                let nz = axis === 0 ? -ey : axis === 1 ? ex : 0
-                const len = Math.sqrt(nx * nx + ny * ny + nz * nz)
-                // An edge along the axis separates nothing new: the axial planes already cover it.
-                if (len < 1e-4) continue
-                nx /= len
-                ny /= len
-                nz /= len
-                for (let side = 0; side < 2; side++) {
-                    const d = nx * a.x + ny * a.y + nz * a.z
-                    if (allBehind(polys, nx, ny, nz, d)) tryAdd(nx, ny, nz, d)
-                    nx = -nx
-                    ny = -ny
-                    nz = -nz
-                }
-            }
-        }
-    }
-}
-
-function allBehind(polys: Vec3[][], nx: number, ny: number, nz: number, d: number): boolean {
-    for (const poly of polys) {
-        for (const p of poly) {
-            if (nx * p.x + ny * p.y + nz * p.z - d > 1e-7) return false
-        }
-    }
-    return true
 }
 
 /**
@@ -625,218 +542,4 @@ function buildTree(
 
     build(0, order.length, 0)
     return maxDepth
-}
-
-// ---- tracing -----------------------------------------------------------------------------------------------------
-
-export function makeTrace(): Trace {
-    return { fraction: 1, endpos: v3(), normal: v3(), startSolid: false, allSolid: false, brush: -1 }
-}
-
-/**
- * Sweeps the box [mins, maxs] (relative to the moving point, so a hull standing on its feet has mins.y = 0) from
- * start toward end and reports how far it gets. endpos stops CLIP_EPSILON short of whatever it hit, so the next
- * trace starts in the clear. startSolid means the start overlaps a brush; such a brush does not block the trace, so
- * a stuck hull can still leave. allSolid means the whole move stays inside one brush: fraction is 0 and out.brush
- * names it. Nothing is allocated, and start or end may be out.endpos itself.
- */
-export function traceBox(col: CollisionWorld, out: Trace, start: Vec3, end: Vec3, mins: Vec3, maxs: Vec3): Trace {
-    return sweep(col, out, start, end, mins, maxs, false)
-}
-
-/** A zero-size trace: line of sight, hitscan, probes. The normal is always that of a real face, never of a bevel. */
-export function traceRay(col: CollisionWorld, out: Trace, start: Vec3, end: Vec3): Trace {
-    return sweep(col, out, start, end, NO_EXTENT, NO_EXTENT, true)
-}
-
-const NO_EXTENT: Vec3 = v3(0, 0, 0)
-
-// Takes the hull as the caller's two vectors, not as six numbers: a number handed to a function the optimizer did
-// not inline is boxed on the heap, and that would be garbage on every trace.
-function sweep(col: CollisionWorld, out: Trace, start: Vec3, end: Vec3, mins: Vec3, maxs: Vec3, ray: boolean): Trace {
-    // Everything below works on the hull's center, which turns an off-center box into a symmetric one.
-    const halfX = (maxs.x - mins.x) * 0.5
-    const halfY = (maxs.y - mins.y) * 0.5
-    const halfZ = (maxs.z - mins.z) * 0.5
-    const offX = (mins.x + maxs.x) * 0.5
-    const offY = (mins.y + maxs.y) * 0.5
-    const offZ = (mins.z + maxs.z) * 0.5
-    const sx = start.x + offX
-    const sy = start.y + offY
-    const sz = start.z + offZ
-    const ex = end.x + offX
-    const ey = end.y + offY
-    const ez = end.z + offZ
-    const dx = ex - sx
-    const dy = ey - sy
-    const dz = ez - sz
-
-    let fraction = 1
-    let hitPlane = -1
-    let hitBrush = -1
-    let hitDist = 0
-    let startSolid = false
-    let allSolid = false
-
-    if (col.nodeCount > 0) {
-        const planes = col.planes
-        const planeStart = col.planeStart
-        const planeEnd = ray ? col.faceEnd : col.planeEnd
-        const nodeBox = col.nodeBox
-        const nodeChild = col.nodeChild
-        const nodeAxis = col.nodeAxis
-        const stack = col.stack
-        // A zero component gets an infinite inverse, and the slab test below is written so that infinities and the
-        // NaN of 0 * Infinity (a start exactly on a slab face) can only ever fail to reject. Always +Infinity: a
-        // denormal negative step would overflow to -Infinity, which the NaN case does not survive.
-        // Written as 1 / (0 or d), not as (Infinity or 1 / d): V8 boxes the second form on the heap every trace.
-        const invX = 1 / (dx > -1e-300 && dx < 1e-300 ? 0 : dx)
-        const invY = 1 / (dy > -1e-300 && dy < 1e-300 ? 0 : dy)
-        const invZ = 1 / (dz > -1e-300 && dz < 1e-300 ? 0 : dz)
-        const padX = halfX + BOUNDS_PAD
-        const padY = halfY + BOUNDS_PAD
-        const padZ = halfZ + BOUNDS_PAD
-
-        let top = 0
-        stack[top++] = 0
-        while (top > 0) {
-            const node = stack[--top]
-
-            // Exact slab test: the part of the segment not yet blocked, against the node box grown by the hull.
-            const b = node * 6
-            let tNear = 0
-            let tFar = fraction
-            let t0 = (nodeBox[b] - padX - sx) * invX
-            let t1 = (nodeBox[b + 3] + padX - sx) * invX
-            if (t0 > t1) {
-                const t = t0
-                t0 = t1
-                t1 = t
-            }
-            if (t0 > tNear) tNear = t0
-            if (t1 < tFar) tFar = t1
-            t0 = (nodeBox[b + 1] - padY - sy) * invY
-            t1 = (nodeBox[b + 4] + padY - sy) * invY
-            if (t0 > t1) {
-                const t = t0
-                t0 = t1
-                t1 = t
-            }
-            if (t0 > tNear) tNear = t0
-            if (t1 < tFar) tFar = t1
-            t0 = (nodeBox[b + 2] - padZ - sz) * invZ
-            t1 = (nodeBox[b + 5] + padZ - sz) * invZ
-            if (t0 > t1) {
-                const t = t0
-                t0 = t1
-                t1 = t
-            }
-            if (t0 > tNear) tNear = t0
-            if (t1 < tFar) tFar = t1
-            // Strictly greater: once something blocks at 0, brushes around the start are still visited, because one
-            // of them may contain it and startSolid has to say so.
-            if (tNear > tFar) continue
-
-            const first = nodeChild[node * 2]
-            if (first >= 0) {
-                // Push the far child first so the near one is popped next: an early hit shortens the segment and
-                // the far side is then rejected by its box alone.
-                const axis = nodeAxis[node]
-                if ((axis === 0 ? dx : axis === 1 ? dy : dz) >= 0) {
-                    stack[top++] = nodeChild[node * 2 + 1]
-                    stack[top++] = first
-                } else {
-                    stack[top++] = first
-                    stack[top++] = nodeChild[node * 2 + 1]
-                }
-                continue
-            }
-
-            const brush = ~first
-            let enter = -1
-            let leave = 1
-            let enterPlane = -1
-            let enterDist = 0
-            let startOut = false
-            let endOut = false
-            let apart = false
-            for (let p = planeStart[brush], pe = planeEnd[brush]; p < pe; p += 4) {
-                const nx = planes[p]
-                const ny = planes[p + 1]
-                const nz = planes[p + 2]
-                // The plane, pushed out by how far the hull reaches along its normal.
-                const dist = planes[p + 3] + Math.abs(nx) * halfX + Math.abs(ny) * halfY + Math.abs(nz) * halfZ
-                const d1 = nx * sx + ny * sy + nz * sz - dist
-                const d2 = nx * ex + ny * ey + nz * ez - dist
-                if (d2 > -SOLID_TOLERANCE) endOut = true
-                if (d1 > -SOLID_TOLERANCE) {
-                    startOut = true
-                    // In front of this plane the whole way, or not closing on it: the brush cannot be touched.
-                    if (d2 >= CLIP_EPSILON || d2 >= d1 - PARALLEL_TOLERANCE) {
-                        apart = true
-                        break
-                    }
-                    // A start already inside the margin (a previous trace stopped here) is blocked at once. Of
-                    // several planes that block at once, the contact is the one the start is furthest outside of.
-                    const f = d1 > CLIP_EPSILON + RESTING_TOLERANCE ? (d1 - CLIP_EPSILON) / (d1 - d2) : 0
-                    if (f > enter || (f === enter && d1 > enterDist)) {
-                        enter = f
-                        enterPlane = p
-                        enterDist = d1
-                    }
-                } else if (d2 > CLIP_EPSILON) {
-                    const f = (d1 - CLIP_EPSILON) / (d1 - d2)
-                    if (f < leave) leave = f
-                }
-            }
-            if (apart) continue
-            if (!startOut) {
-                startSolid = true
-                if (!endOut) {
-                    allSolid = true
-                    fraction = 0
-                    hitPlane = -1
-                    hitBrush = brush
-                    break
-                }
-                continue
-            }
-            if (enter < leave && (enter < fraction || (enter === fraction && enterDist > hitDist))) {
-                fraction = enter
-                hitPlane = enterPlane
-                hitBrush = brush
-                hitDist = enterDist
-            }
-        }
-    }
-
-    out.fraction = fraction
-    out.startSolid = startSolid
-    out.allSolid = allSolid
-    out.brush = hitBrush
-    const endpos = out.endpos
-    if (fraction >= 1) {
-        endpos.x = end.x
-        endpos.y = end.y
-        endpos.z = end.z
-    } else {
-        const x = start.x
-        const y = start.y
-        const z = start.z
-        endpos.x = x + (end.x - x) * fraction
-        endpos.y = y + (end.y - y) * fraction
-        endpos.z = z + (end.z - z) * fraction
-    }
-    const normal = out.normal
-    if (hitPlane >= 0) {
-        const planes = col.planes
-        normal.x = planes[hitPlane]
-        normal.y = planes[hitPlane + 1]
-        normal.z = planes[hitPlane + 2]
-    } else {
-        normal.x = 0
-        normal.y = 0
-        normal.z = 0
-    }
-    return out
 }

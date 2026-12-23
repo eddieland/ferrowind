@@ -177,9 +177,9 @@
 
 - [read] Quake III Arena source, id Software: code/cgame/cg_local.h, cg_view.c, cg_weapons.c, cg_playerstate.c,
   cg_main.c, cg_event.c and code/game/g_missile.c, <https://github.com/id-Software/Quake-III-Arena> (fetched from
-  raw.githubusercontent.com; working copies in /tmp/claude-0/s/341428480023/scratchpad/dl)
+  raw.githubusercontent.com)
 - [read] Valve source-sdk-2013 gamemovement.cpp (punch spring constants and fall punch), read from a copy already
-  present at /tmp/claude-0/s/341428480023/scratchpad/dl/gamemovement.cpp; I did not download it myself, so its exact
+  present in the working folder; I did not download it myself, so its exact
   repository path is unconfirmed (<https://github.com/ValveSoftware/source-sdk-2013>)
 - [search result only, talk not read] Squirrel Eiserloh, Math for Game Programmers: Juicing Your Cameras With Math, GDC
   2016, <https://gdcvault.com/play/1023146/Math-for-Game-Programmers-Juicing> ; trauma-squared detail from secondary

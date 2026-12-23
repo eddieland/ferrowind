@@ -595,7 +595,7 @@ other sim numbers all reproduced when I reran the scripts.
 ### Owner: sim
 
 You own src/sim/\* only, plus the rows of docs/FEEL.md sections 1 to 3 for numbers you change (nobody else edits
-FEEL.md). Work in /home/user/cutaway/prototypes/fps-feel. Line numbers below are as of 05:12 UTC; find by symbol. The
+FEEL.md). Line numbers below are as of 05:12 UTC; find by symbol. The
 lead applied edits 1 to 5 to a scratch copy and reran the critic's scripts and the sim tests there; the diffs are
 scratch/lead/sim-edits-1-4.diff and scratch/lead/sim-edit-5.diff. Apply by hand. Finish with `npm run check`, then
 `npm run metrics` and report any check that left its band (do not edit tools/). Report each number before and after.
@@ -647,7 +647,7 @@ scratch/lead/sim-edits-1-4.diff and scratch/lead/sim-edit-5.diff. Apply by hand.
 
 ### Owner: fx-enemies
 
-You own src/game/render/fx.ts and src/game/render/enemies.ts only. Work in /home/user/cutaway/prototypes/fps-feel. Other
+You own src/game/render/fx.ts and src/game/render/enemies.ts only. Other
 owners are editing viewmodel.ts, level.ts and the HUD right now; find code by symbol, line numbers are stale. The frames
 in .captures/ were taken at 05:38 UTC, before the shell grow-in that is now in projectiles() (the `eyeT` and `grow`
 lines): keep it, do not add a second one. Check with
@@ -692,7 +692,7 @@ with Read. Do not edit docs; list every spec number you changed in your report.
 
 ### Owner: camera-viewmodel
 
-You own src/game/render/camera.ts and src/game/render/viewmodel.ts only. Work in /home/user/cutaway/prototypes/fps-feel.
+You own src/game/render/camera.ts and src/game/render/viewmodel.ts only.
 Find code by symbol; line numbers are stale. Other owners are fixing the Lance beam near the eye (fx.ts) and the Lance
 room flash (level.ts) at the same time, so judge only the gun and the flash star. Check with
 `node tools/capture.ts --only fire-lance,slide,wallrun,fire-stitch,spawn` and open the PNGs with Read. Do not edit docs;
@@ -728,7 +728,7 @@ list every FEEL 4.1 number you changed in your report.
 
 ### Owner: renderer-level
 
-You own src/game/render/renderer.ts and src/game/render/level.ts only. Work in /home/user/cutaway/prototypes/fps-feel.
+You own src/game/render/renderer.ts and src/game/render/level.ts only.
 Find code by symbol. Check with `node tools/capture.ts --only spawn,grapple,wallrun,straight,fire-lance` and open the
 PNGs with Read; measure pixels with a short script and report the numbers before and after. Do not edit docs; list every
 ART.md value you departed from in your report.
@@ -758,7 +758,7 @@ ART.md value you departed from in your report.
 
 ### Owner: hud
 
-You own src/game/hud/\* only. Work in /home/user/cutaway/prototypes/fps-feel. style.ts and hud.ts changed at 05:36 UTC,
+You own src/game/hud/\* only. style.ts and hud.ts changed at 05:36 UTC,
 after the critic read them, so the current values below are the ones in the file now; find by selector or symbol. Check
 with `node tools/capture.ts --only spawn,straight,slide,wallrun,fire-stitch,kill` and open the PNGs with Read. Do not
 edit docs or tools.
@@ -785,7 +785,7 @@ edit docs or tools.
 
 ### Owner: audio
 
-You own src/game/audio/\* only. Work in /home/user/cutaway/prototypes/fps-feel. Nobody in this round can hear the
+You own src/game/audio/\* only. Nobody in this round can hear the
 result: these are read from the code, so keep each change small, run `npm run check`, and say in your report exactly
 what a person with ears must confirm (ten Stitch hits in a burst should be countable). Do not edit docs; list the FEEL
 4.3 hit-sound numbers you changed.

@@ -5,9 +5,9 @@ three.js on top (`src/game/`), built into one HTML file.
 
 ## Why this exists
 
-A game made for fun and for learning. The goal is to wow Eddie, and he says that this has not been met yet. He plays
-mostly on his phone, but a game may need a computer, as this one does. (His word, written down 2026-12-24.) `NOTES.md`
-has what he asked for in his order of weight ("The job") and what comes next ("Phases").
+A game made for fun and for learning. The goal is to wow Eddie, and he says that this has not been met yet. A game
+may need a computer, as this one does. (His word, written down 2026-12-24.) `NOTES.md` has what he asked for in his
+order of weight ("The job") and what comes next ("Phases").
 
 ## Commands
 

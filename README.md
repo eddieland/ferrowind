@@ -10,8 +10,8 @@ runner.
 ## How to play
 
 ```sh
-npm install
-npm run build
+pnpm install
+pnpm build
 ```
 
 Then open `dist/ferrowind.html` in a desktop browser. It is one self-contained file: it opens from `file://` and makes
@@ -130,20 +130,20 @@ it.
 
 | Command             | What it does                                                                                  |
 | ------------------- | --------------------------------------------------------------------------------------------- |
-| `npm test`          | Headless simulation tests (`src/` and `tools/`, node:test)                                    |
-| `npm run typecheck` | `tsc --noEmit`                                                                                |
-| `npm run check`     | Type check, then tests                                                                        |
-| `npm run build`     | Writes the single file `dist/ferrowind.html`; `-- --dev` keeps it readable, with a source map |
-| `npm run verify`    | Check, then build                                                                             |
-| `npm run dev`       | Rebuilds on change and serves `http://localhost:5173` with reload; `-- --port N`              |
-| `npm run capture`   | Plays scripted shots in headless Chromium and saves frames to `.captures/`                    |
-| `npm run metrics`   | Plays scripted runs headless: speeds, time to kill, the FEEL checks, ticks a second           |
-| `npm run latency`   | Input to photon in rendered frames, measured in the running page; `-- --trials N`             |
+| `pnpm test`         | Headless simulation tests (`src/` and `tools/`, node:test)                                    |
+| `pnpm typecheck`    | `tsc --noEmit`                                                                                |
+| `pnpm check`        | Type check, then tests                                                                        |
+| `pnpm build`        | Writes the single file `dist/ferrowind.html`; `--dev` keeps it readable, with a source map    |
+| `pnpm verify`       | Check, then build                                                                             |
+| `pnpm dev`          | Rebuilds on change and serves `http://localhost:5173` with reload; `--port N`                 |
+| `pnpm capture`      | Plays scripted shots in headless Chromium and saves frames to `.captures/`                    |
+| `pnpm metrics`      | Plays scripted runs headless: speeds, time to kill, the FEEL checks, ticks a second           |
+| `pnpm latency`      | Input to photon in rendered frames, measured in the running page; `--trials N`                |
 
 - Capture flags: `--list`, `--only NAME`, `--seq NAME` (a frame every 6 ticks; `--every`, `--from`, `--to`),
   `--size WxH`, `--seed N`, `--no-build`. It fails on a console error, a blank canvas or a replay that diverges.
 - Metrics flags: `--strict` (exit 1 when a check is outside its band), `--json`, `--seed N`.
-- Capture and latency drive Chromium: run `npx playwright install chromium` once.
+- Capture and latency drive Chromium: run `pnpm exec playwright install chromium` once.
 - URL parameters for tools: `?auto=1` (skip the menu, no pointer lock needed), `?seed=N`, `?quiet=1` (no audio).
 
 ## Layout

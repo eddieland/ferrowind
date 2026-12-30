@@ -11,21 +11,21 @@ order of weight ("The job") and what comes next ("Phases").
 
 ## Commands
 
-npm, and Node 26 (`.nvmrc`; 22.18 is the oldest that builds).
+pnpm, and Node 26 (`.nvmrc`; 22.18 is the oldest that builds).
 
 ```sh
-npm install
-npm run dev                          # build, serve http://localhost:5173, reload on change
-npm run check                        # type check, then tests: seconds, run it often
-npm run verify                       # check, then the build: the gate, as CI runs it
+pnpm install
+pnpm dev                             # build, serve http://localhost:5173, reload on change
+pnpm check                           # type check, then tests: seconds, run it often
+pnpm verify                          # check, then the build: the gate, as CI runs it
 node --test src/sim/player.test.ts   # one test file; add --test-name-pattern "words" for one test
-npm run metrics -- --strict          # after a change to the simulation: fails when a FEEL number leaves its band
-npm run capture                      # after a visual change: frames to .captures/; `-- --only NAME`, `-- --list`
-npm run latency                      # after a change to input or the frame loop
+pnpm metrics --strict                # after a change to the simulation: fails when a FEEL number leaves its band
+pnpm capture                         # after a visual change: frames to .captures/; `--only NAME`, `--list`
+pnpm latency                         # after a change to input or the frame loop
 ```
 
-You cannot see the canvas: open the PNGs from `npm run capture` and look at them. Capture and latency need Chromium once
-(`npx playwright install chromium`) and run on software GL, so they show what is drawn, never how fast.
+You cannot see the canvas: open the PNGs from `pnpm capture` and look at them. Capture and latency need Chromium once
+(`pnpm exec playwright install chromium`) and run on software GL, so they show what is drawn, never how fast.
 
 ## How to work
 
@@ -39,7 +39,7 @@ You cannot see the canvas: open the PNGs from `npm run capture` and look at them
   to a player, or leaves it out with `null`; an entry can be written before its pull request merges. The commits from
   before there were pull requests are named there by their short hash. No hash is ever shown. Vercel clones only the last
   commits, so the build fetches the rest, which works because this repository is public. A build with no git has no log.
-- Run `npm run verify` before every push. Say in the pull request what changed, how you checked it and what you could
+- Run `pnpm verify` before every push. Say in the pull request what changed, how you checked it and what you could
   not check (nobody can hear the audio, feel a real mouse or judge the frame rate from here).
 - Open it as a draft. A fresh reviewer (an agent that did not write it) reads the diff, and its findings are settled,
   before it merges. Leave merging to Eddie unless he says otherwise.
@@ -64,7 +64,8 @@ You cannot see the canvas: open the PNGs from `npm run capture` and look at them
 
 ## Conventions no tool checks
 
-There is no linter and no formatter configuration, so do not run `npx oxfmt`: its defaults rewrite most of the tree.
+There is no linter and no formatter configuration, so do not run `pnpm dlx oxfmt`: its defaults rewrite most of the
+tree.
 
 - 4 spaces, no semicolons, single quotes, trailing commas, lines of at most 120 columns, American spelling.
 - Relative imports end in `.ts`. Named exports only. Tests sit beside the code as `*.test.ts`.

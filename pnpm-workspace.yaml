@@ -1,0 +1,6 @@
+# pnpm settings live here, not in package.json.
+
+# Every dependency with an install script must be named, allowed or not.
+# esbuild's only swaps in a faster launcher: the build works without it.
+allowBuilds:
+  esbuild: false

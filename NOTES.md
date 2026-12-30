@@ -107,9 +107,9 @@ docs/        research/, FEEL.md (tuning tables), later ART.md, LEVEL.md, BOT_API
 
 - TypeScript that Node 26 runs directly (types are stripped): no enums, no namespaces, no parameter properties. Relative
   imports end in `.ts`. Type-only imports use `import type`. Named exports only.
-- Tests sit beside the code as `*.test.ts` and run with `npm test` (node:test). `npm run typecheck` is `tsc`.
+- Tests sit beside the code as `*.test.ts` and run with `pnpm test` (node:test). `pnpm typecheck` is `tsc`.
 - Format: 4 spaces, no semicolons, single quotes, trailing commas, lines at most 120 columns, American spelling. No
-  formatter is set up: do not run `npx oxfmt`, whose defaults rewrite most of the tree.
+  formatter is set up: do not run `pnpm dlx oxfmt`, whose defaults rewrite most of the tree.
 - The simulation ticks at 120 Hz (`DT`). Rendering is unlocked; positions interpolate between `prevPos` and `pos`; view
   angles come straight from input every rendered frame.
 - Conventions: meters, seconds, radians, Y up. Yaw 0 looks down -Z, positive yaw turns left, positive pitch looks up.
@@ -222,7 +222,7 @@ Test hook, for capture and latency tools:
 - D7. No reloads. Ammo per weapon, refilled by pickups and kills later; Phase 1 has generous ammo.
 - D8. The first commit is the scaffold and contracts (nothing to play yet). From the first playable commit on, every
   commit builds and plays.
-- D10. No linter is set up yet. The gate is `npm run verify`.
+- D10. No linter is set up yet. The gate is `pnpm verify`.
 - D9. Stop time (owner, restated at 04:40 UTC): after 06:45 UTC on Dec 23 start no new work or agents; push, leave the
   pull request in a clear state, morning summary by 07:15 UTC. Later sessions continue from these notes.
 - D11. Art and level briefs disagreed in three places (LEVEL.md section 12); the level wins: the Spire's horn points
@@ -243,7 +243,7 @@ Test hook, for capture and latency tools:
 ## Follow-ups
 
 Each prompt below is written for a fresh session. Start every one with: "Read `NOTES.md` first and keep it current.
-Finish with all of `npm run verify`, `npm run capture`, `npm run metrics` passing, a critic round on fresh captures
+Finish with all of `pnpm verify`, `pnpm capture`, `pnpm metrics` passing, a critic round on fresh captures
 saved under `docs/critics/`, and a pull request."
 
 1. **Phase 2, level, art and light.** "Build the Anvil Spire from `docs/LEVEL.md` as `buildLevel()` in
